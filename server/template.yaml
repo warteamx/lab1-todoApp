@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: lab1-todoApp Express API on Lambda + API Gateway
+
+Parameters:
+  SupabaseUrl:
+    Type: String
+    Description: Supabase project URL
+  SupabaseKey:
+    Type: String
+    Description: Supabase service role key
+    NoEcho: true
+  SupabaseDbUrl:
+    Type: String
+    Description: Supabase direct database connection URL
+    NoEcho: true
+  AllowedOrigins:
+    Type: String
+    Description: Comma-separated list of allowed CORS origins
+    Default: 'https://lab1.warteamx.com'
+  CertificateArn:
+    Type: String
+    Description: ACM certificate ARN for api.lab1.warteamx.com (must be in us-east-1)
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 29
+    MemorySize: 512
+    Environment:
+      Variables:
+        NODE_ENV: production
+        SUPABASE_URL: !Ref SupabaseUrl
+        SUPABASE_KEY: !Ref SupabaseKey
+        SUPABASE_DB_URL: !Ref SupabaseDbUrl
+        ALLOWED_ORIGINS: !Ref AllowedOrigins
+
+Resources:
+  TodoAppApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Domain:
+        DomainName: api.lab1.warteamx.com
+        CertificateArn: !Ref CertificateArn
+        EndpointConfiguration: EDGE
+        Route53:
+          HostedZoneId: Z00866262HQDS8OOZLTB4
+
+  TodoAppFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: lab1-todoapp-server
+      Handler: lambda.handler
+      CodeUri: ./
+      Description: lab1-todoApp Express API
+      Events:
+        ProxyApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref TodoAppApi
+            Path: /{proxy+}
+            Method: ANY
+        RootApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref TodoAppApi
+            Path: /
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${TodoAppApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  CustomDomainUrl:
+    Description: Custom domain URL
+    Value: 'https://api.lab1.warteamx.com'
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt TodoAppFunction.Arn
