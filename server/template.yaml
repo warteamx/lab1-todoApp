@@ -51,7 +51,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: lab1-todoapp-server
-      Handler: lambda.handler
+      Handler: dist/lambda.handler
       CodeUri: ./
       Description: lab1-todoApp Express API
       Events:
