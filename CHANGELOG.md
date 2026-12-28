@@ -5,101 +5,125 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+# [v1.6.0](https://github.com/warteamx/lab1-todoApp/compare/v1.5.0...v1.6.0) (2026-09-24)
+
+## ✨ New Features
+
+- [`22ad1b2`](https://github.com/warteamx/lab1-todoApp/commit/22ad1b2) feat(cron): update Supabase keep-alive schedule to run daily and enhance keep-alive queries
 
 # [v1.5.0](https://github.com/warteamx/lab1-todoApp/compare/v1.4.1...v1.5.0) (2026-08-01)
 
 ## ✨ New Features
-- [`247d562`](https://github.com/warteamx/lab1-todoApp/commit/247d562)  feat(client): Toggle task  filter button 
-- [`2787805`](https://github.com/warteamx/lab1-todoApp/commit/2787805)  feat(client): set default filters to day view and pending status 
-- [`d6c3568`](https://github.com/warteamx/lab1-todoApp/commit/d6c3568)  feat(api): enhance error handling for todo creation and fetching 
+
+- [`247d562`](https://github.com/warteamx/lab1-todoApp/commit/247d562) feat(client): Toggle task filter button
+- [`2787805`](https://github.com/warteamx/lab1-todoApp/commit/2787805) feat(client): set default filters to day view and pending status
+- [`d6c3568`](https://github.com/warteamx/lab1-todoApp/commit/d6c3568) feat(api): enhance error handling for todo creation and fetching
 
 ## 🐛 Bug Fixes
-- [`eac4e88`](https://github.com/warteamx/lab1-todoApp/commit/eac4e88)  fix(app): fix data for client and server
+
+- [`eac4e88`](https://github.com/warteamx/lab1-todoApp/commit/eac4e88) fix(app): fix data for client and server
 
 # [v1.4.1](https://github.com/warteamx/lab1-todoApp/compare/v1.4.0...v1.4.1) (2026-07-31)
 
 # [v1.4.0](https://github.com/warteamx/lab1-todoApp/compare/v1.3.2...v1.4.0) (2026-07-25)
 
 ## ✨ New Features
-- [`84a6ac2`](https://github.com/warteamx/lab1-todoApp/commit/84a6ac2)  feat(skills): add ai skills to repo
+
+- [`84a6ac2`](https://github.com/warteamx/lab1-todoApp/commit/84a6ac2) feat(skills): add ai skills to repo
 
 # [v1.3.2](https://github.com/warteamx/lab1-todoApp/compare/v1.3.1...v1.3.2) (2026-07-21)
 
 ## 🐛 Bug Fixes
-- [`c69402d`](https://github.com/warteamx/lab1-todoApp/commit/c69402d)  fix(husky): add support for new gitmoji in commit message validation
+
+- [`c69402d`](https://github.com/warteamx/lab1-todoApp/commit/c69402d) fix(husky): add support for new gitmoji in commit message validation
 
 # [v1.3.1](https://github.com/warteamx/lab1-todoApp/compare/v1.3.0...v1.3.1) (2026-07-18)
 
 ## 🐛 Bug Fixes
-- [`ef5a7e7`](https://github.com/warteamx/lab1-todoApp/commit/ef5a7e7)  fix(ci): add manual force deploy override for workflow dispatch
+
+- [`ef5a7e7`](https://github.com/warteamx/lab1-todoApp/commit/ef5a7e7) fix(ci): add manual force deploy override for workflow dispatch
 
 # [v1.3.0](https://github.com/warteamx/lab1-todoApp/compare/v1.2.11...v1.3.0) (2026-07-18)
 
 ## ✨ New Features
-- [`2462918`](https://github.com/warteamx/lab1-todoApp/commit/2462918)  feat(server): add Supabase DB keep-alive script and EC2 cron setup (Issues: [`#41`](https://github.com/warteamx/lab1-todoApp/issues/41))
+
+- [`2462918`](https://github.com/warteamx/lab1-todoApp/commit/2462918) feat(server): add Supabase DB keep-alive script and EC2 cron setup (Issues: [`#41`](https://github.com/warteamx/lab1-todoApp/issues/41))
 
 ## 🐛 Bug Fixes
-- [`a3a4e29`](https://github.com/warteamx/lab1-todoApp/commit/a3a4e29)  fix(client): update frontend app date references to 2026
+
+- [`a3a4e29`](https://github.com/warteamx/lab1-todoApp/commit/a3a4e29) fix(client): update frontend app date references to 2026
 
 # [v1.2.11](https://github.com/warteamx/lab1-todoApp/compare/v1.2.10...v1.2.11) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`6bbb068`](https://github.com/warteamx/lab1-todoApp/commit/6bbb068)  fix(aws): Add ssl certificate to EC2 + nginx
+
+- [`6bbb068`](https://github.com/warteamx/lab1-todoApp/commit/6bbb068) fix(aws): Add ssl certificate to EC2 + nginx
 
 # [v1.2.10](https://github.com/warteamx/lab1-todoApp/compare/v1.2.9...v1.2.10) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`addf90e`](https://github.com/warteamx/lab1-todoApp/commit/addf90e)  fix(server): fix server ci version on healthcheck
+
+- [`addf90e`](https://github.com/warteamx/lab1-todoApp/commit/addf90e) fix(server): fix server ci version on healthcheck
 
 # [v1.2.9](https://github.com/warteamx/lab1-todoApp/compare/v1.2.8...v1.2.9) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`4175460`](https://github.com/warteamx/lab1-todoApp/commit/4175460)  fix(ci): release step before building
+
+- [`4175460`](https://github.com/warteamx/lab1-todoApp/commit/4175460) fix(ci): release step before building
 
 # [v1.2.8](https://github.com/warteamx/lab1-todoApp/compare/v1.2.7...v1.2.8) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`b90f367`](https://github.com/warteamx/lab1-todoApp/commit/b90f367)  fix(server): fix semver variables in healthcheck
+
+- [`b90f367`](https://github.com/warteamx/lab1-todoApp/commit/b90f367) fix(server): fix semver variables in healthcheck
 
 # [v1.2.7](https://github.com/warteamx/lab1-todoApp/compare/v1.2.6...v1.2.7) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`21f42c6`](https://github.com/warteamx/lab1-todoApp/commit/21f42c6)  fix(serve): Very permisive helmet config to allow http cross orign request
+
+- [`21f42c6`](https://github.com/warteamx/lab1-todoApp/commit/21f42c6) fix(serve): Very permisive helmet config to allow http cross orign request
 
 # [v1.2.6](https://github.com/warteamx/lab1-todoApp/compare/v1.2.5...v1.2.6) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`fedea37`](https://github.com/warteamx/lab1-todoApp/commit/fedea37)  fix(server): Allow non secure http
+
+- [`fedea37`](https://github.com/warteamx/lab1-todoApp/commit/fedea37) fix(server): Allow non secure http
 
 # [v1.2.5](https://github.com/warteamx/lab1-todoApp/compare/v1.2.4...v1.2.5) (2025-09-17)
 
 ## 🐛 Bug Fixes
-- [`f5e1a57`](https://github.com/warteamx/lab1-todoApp/commit/f5e1a57)  fix(ci): api calls and ui improvement
+
+- [`f5e1a57`](https://github.com/warteamx/lab1-todoApp/commit/f5e1a57) fix(ci): api calls and ui improvement
 
 # [v1.2.4](https://github.com/warteamx/lab1-todoApp/compare/v1.2.3...v1.2.4) (2025-09-16)
 
 ## 🐛 Bug Fixes
-- [`5692cf3`](https://github.com/warteamx/lab1-todoApp/commit/5692cf3)  fix(ci): update api env variable + add no chache to aws s3/cloudfront
+
+- [`5692cf3`](https://github.com/warteamx/lab1-todoApp/commit/5692cf3) fix(ci): update api env variable + add no chache to aws s3/cloudfront
 
 # [v1.2.3](https://github.com/warteamx/lab1-todoApp/compare/v1.2.2...v1.2.3) (2025-09-16)
 
 ## 🐛 Bug Fixes
-- [`0a3ec09`](https://github.com/warteamx/lab1-todoApp/commit/0a3ec09)  fix(ci): env variables
+
+- [`0a3ec09`](https://github.com/warteamx/lab1-todoApp/commit/0a3ec09) fix(ci): env variables
 
 # [v1.2.2](https://github.com/warteamx/lab1-todoApp/compare/v1.2.1...v1.2.2) (2025-09-16)
 
 ## 🐛 Bug Fixes
-- [`a09c9fe`](https://github.com/warteamx/lab1-todoApp/commit/a09c9fe)  fix(cd-ci): env variables
+
+- [`a09c9fe`](https://github.com/warteamx/lab1-todoApp/commit/a09c9fe) fix(cd-ci): env variables
 
 # [v1.2.1](https://github.com/warteamx/lab1-todoApp/compare/v1.2.0...v1.2.1) (2025-09-16)
 
 ## 🐛 Bug Fixes
-- [`1e1ab73`](https://github.com/warteamx/lab1-todoApp/commit/1e1ab73)  fix(env): fix production url api variable
+
+- [`1e1ab73`](https://github.com/warteamx/lab1-todoApp/commit/1e1ab73) fix(env): fix production url api variable
 
 # [v1.2.0](https://github.com/warteamx/lab1-todoApp/compare/v1.1.3...v1.2.0) (2025-09-09)
 
 ## ✨ New Features
-- [`1468294`](https://github.com/warteamx/lab1-todoApp/commit/1468294)  feat(footer): add Footer component and integrate it into SignIn and SignUp screens
+
+- [`1468294`](https://github.com/warteamx/lab1-todoApp/commit/1468294) feat(footer): add Footer component and integrate it into SignIn and SignUp screens
 
 # [v1.1.3](https://github.com/warteamx/lab1-todoApp/compare/v1.1.2...v1.1.3) (2025-09-09)
 
