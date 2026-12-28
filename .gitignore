@@ -116,6 +116,9 @@ dist
 # Serverless directories
 .serverless/
 
+# AWS SAM build cache
+.aws-sam/
+
 # FuseBox cache
 .fusebox/
 
