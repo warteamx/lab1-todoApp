@@ -35,7 +35,7 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: '${{ matrix.package }}/package-lock.json'
 
@@ -91,7 +91,7 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: 📥 Install Dependencies
@@ -116,10 +116,8 @@ jobs:
           npm run release > semantic-release-output.txt 2>&1
           cat semantic-release-output.txt
 
-          # Check if a new release was published
           if grep -q "Published release" semantic-release-output.txt; then
             echo "new-release-published=true" >> $GITHUB_OUTPUT
-            # Extract version from the output
             VERSION=$(grep "Published release" semantic-release-output.txt | sed -n 's/.*Published release \([0-9.]*\).*/\1/p')
             echo "new-release-version=$VERSION" >> $GITHUB_OUTPUT
             echo "✅ New release published: $VERSION"
@@ -127,11 +125,10 @@ jobs:
             echo "new-release-published=false" >> $GITHUB_OUTPUT
             CURRENT_VERSION=$(jq -r .version client/package.json)
             echo "new-release-version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
-            echo "No new release published"
             echo "ℹ️ Reusing current version: $CURRENT_VERSION"
           fi
 
-  # Build applications (only if new release was published)
+  # Build both client and server
   build:
     name: 🏗️ Build
     runs-on: ubuntu-latest
@@ -145,12 +142,12 @@ jobs:
       - name: 📥 Checkout
         uses: actions/checkout@v3
         with:
-          ref: ${{ github.ref }} # Ensure we get the latest commit with updated version
+          ref: ${{ github.ref }}
 
       - name: 📦 Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: '${{ matrix.package }}/package-lock.json'
 
@@ -159,17 +156,10 @@ jobs:
           cd ${{ matrix.package }}
           npm ci --include=optional || npm ci --omit=optional || (rm -rf node_modules package-lock.json && npm install --omit=optional)
 
-      - name: Get package versions
-        run: |
-          echo "client_version=$(jq -r .version client/package.json)" >> $GITHUB_OUTPUT
-          echo "server_version=$(jq -r .version server/package.json)" >> $GITHUB_OUTPUT
-        id: set_versions
-
       - name: 🔨 Build Version Info
         env:
           BUILD_NUMBER: ${{ github.run_number }}
           NODE_ENV: production
-          # Use the released version (should match package.json after semantic-release)
           APP_VERSION: ${{ needs.release.outputs.new-release-version }}
           SERVER_VERSION: ${{ needs.release.outputs.new-release-version }}
         run: |
@@ -183,6 +173,8 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_API_URL: https://api.lab1.warteamx.com
+          EXPO_PUBLIC_BASE_URL: https://lab1.warteamx.com
+          EXPO_PUBLIC_SCHEME: expolab://
           EXPO_PUBLIC_APP_VERSION: ${{ needs.release.outputs.new-release-version }}
           EXPO_PUBLIC_BUILD_NUMBER: ${{ github.run_number }}
           EXPO_PUBLIC_BUILD_DATE: ${{ github.event.head_commit.timestamp || github.event.repository.updated_at }}
@@ -190,17 +182,7 @@ jobs:
           EXPO_PUBLIC_BUILD_ENV: production
         run: |
           cd client
-          echo "\n--- VERSION INFO ---"
-          echo "Released Version: ${{ needs.release.outputs.new-release-version }}"
-          echo "Package.json Version: $(jq -r .version package.json)"
-          echo "\n--- ENVIRONMENT VARIABLES ---"
-          printenv | grep -E "(EXPO_PUBLIC_|NODE_ENV)" | sort
-          echo "\n--- constants/version.ts (before build-version) ---"
-          cat constants/version.ts || echo "File not found"
-          npm run build:version
-          echo "\n--- constants/version.ts (after build-version) ---"
-          cat constants/version.ts
-          npm run build
+          npm run build:web
 
       - name: 🏗️ Build Server
         if: matrix.package == 'server'
@@ -212,16 +194,6 @@ jobs:
           COMMIT_HASH: ${{ github.sha }}
         run: |
           cd server
-          echo "\n--- VERSION INFO ---"
-          echo "Released Version: ${{ needs.release.outputs.new-release-version }}"
-          echo "Package.json Version: $(jq -r .version package.json)"
-          echo "\n--- ENVIRONMENT VARIABLES ---"
-          printenv | grep -E "(SERVER_VERSION|BUILD_|NODE_ENV)" | sort
-          echo "\n--- src/common/config/version.ts (before build-version) ---"
-          cat src/common/config/version.ts || echo "File not found"
-          npm run build:version
-          echo "\n--- src/common/config/version.ts (after build-version) ---"
-          cat src/common/config/version.ts
           npm run build
 
       - name: 📤 Upload Build Artifacts
@@ -235,9 +207,9 @@ jobs:
             ${{ matrix.package }}/package-lock.json
           retention-days: 30
 
-  # Deploy to AWS (only if new release was published)
+  # Deploy to AWS
   deploy:
-    name: � Deploy
+    name: 🚀 Deploy
     runs-on: ubuntu-latest
     needs: [release, build]
     if: needs.release.outputs.new-release-published == 'true' || github.event.inputs.force_deploy == 'true'
@@ -247,126 +219,73 @@ jobs:
       - name: 📥 Checkout
         uses: actions/checkout@v3
         with:
-          ref: ${{ github.ref }} # Ensure we get the latest commit
+          ref: ${{ github.ref }}
 
-      - name: � Download Build Artifacts
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '24'
+
+      - name: 🔧 Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::936921399239:role/lab1-todoapp-github-actions
+          aws-region: eu-north-1
+
+      - name: 📥 Download Build Artifacts
         uses: actions/download-artifact@v4
         with:
           path: ./artifacts
 
-      - name: 🔧 Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+      # Deploy server to Lambda via SAM
+      - name: 📦 Install SAM CLI
+        run: pip install aws-sam-cli
 
-      # Deploy Client to S3
-      - name: 🌐 Deploy Client to S3
+      - name: 🏗️ SAM Build
         run: |
-          if [ -d "./artifacts/client-build-${{ needs.release.outputs.new-release-version }}/web/dist" ]; then
-            aws s3 sync "./artifacts/client-build-${{ needs.release.outputs.new-release-version }}/web/dist/" s3://${{ secrets.S3_BUCKET }} --delete --cache-control "no-cache, no-store, must-revalidate"
-            aws s3 website s3://${{ secrets.S3_BUCKET }} --index-document index.html --error-document index.html
-            echo "✅ Client deployed to S3 with version ${{ needs.release.outputs.new-release-version }}"
-          else
-            echo "❌ Client build not found for version ${{ needs.release.outputs.new-release-version }}"
-            ls -la ./artifacts/ || echo "No artifacts directory"
-          fi
-
-      # Deploy Server to EC2
-      - name: � Build Server Docker Image
-        run: |
-          # Copy server build artifacts to server directory
-          if [ -d "./artifacts/server-build-${{ needs.release.outputs.new-release-version }}/dist" ]; then
-            cp -r "./artifacts/server-build-${{ needs.release.outputs.new-release-version }}/dist" server/
-            echo "✅ Server build artifacts copied"
-          else
-            echo "❌ Server build artifacts not found"
-            ls -la ./artifacts/
-            exit 1
-          fi
-
           cd server
-          # Update package-lock.json to fix npm ci sync issues
-          rm -f package-lock.json
-          npm install --package-lock-only
-          docker build -t lab1-todoapp-server:${{ needs.release.outputs.new-release-version }} --target production .
-          docker save lab1-todoapp-server:${{ needs.release.outputs.new-release-version }} | gzip > lab1-todoapp-server.tar.gz
+          cp -r ../artifacts/server-build-${{ needs.release.outputs.new-release-version }}/dist ./dist
+          sam build
 
-      - name: 🚀 Deploy Server to EC2
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_PRIVATE_KEY }}
-          source: 'server/lab1-todoapp-server.tar.gz'
-          target: '/home/ubuntu/'
+      - name: 🚀 Deploy Server to Lambda
+        run: |
+          cd server
+          sam deploy \
+            --stack-name lab1-todoapp-server \
+            --s3-bucket lab1-todoapp-sam-artifacts \
+            --region eu-north-1 \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              "SupabaseUrl=${{ secrets.SUPABASE_URL }} \
+               SupabaseKey=${{ secrets.SUPABASE_KEY }} \
+               SupabaseDbUrl=${{ secrets.SUPABASE_DB_URL }} \
+               AllowedOrigins=https://lab1.warteamx.com \
+               CertificateArn=arn:aws:acm:us-east-1:936921399239:certificate/827a0de8-6f35-4b38-ba40-8ea4d8105e2b"
+          echo "✅ Server deployed to Lambda"
 
-      - name: 🔄 Update Server on EC2
-        uses: appleboy/ssh-action@v1.1.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_PRIVATE_KEY }}
-          script: |
-            # Load new image
-            cd /home/ubuntu
-            sudo docker load < server/lab1-todoapp-server.tar.gz
-
-            # Stop and remove old container
-            sudo docker stop lab1-todoapp-server || true
-            sudo docker rm lab1-todoapp-server || true
-
-            # Run new container with versioned tag (Nginx handles port 80/443)
-            sudo docker run -d \
-              --name lab1-todoapp-server \
-              --restart unless-stopped \
-              -p 3000:3000 \
-              -e NODE_ENV=production \
-              -e PORT=3000 \
-              -e SUPABASE_DB_URL="${{ secrets.SUPABASE_DB_URL }}" \
-              -e SUPABASE_KEY="${{ secrets.SUPABASE_KEY }}" \
-              -e SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
-              -e ALLOWED_ORIGINS="https://api.lab1.warteamx.com,https://lab1.warteamx.com,http://lab1-todoapp.s3-website.eu-north-1.amazonaws.com" \
-              lab1-todoapp-server:${{ needs.release.outputs.new-release-version }}
-
-            # Clean up old images (keep latest 3 versions)
-            sudo docker image prune -f
-            sudo docker images lab1-todoapp-server --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}" | tail -n +2 | head -n -3 | awk '{print $3}' | xargs -r sudo docker rmi || echo "No old images to remove"
+      # Deploy client to Amplify Gen 3
+      - name: 🌐 Deploy Client to Amplify Gen 3
+        run: |
+          cd client
+          cp -r ../artifacts/client-build-${{ needs.release.outputs.new-release-version }}/web/dist ./web/dist
+          aws amplifygen3 deploy --env production
+          echo "✅ Client deployed to Amplify Gen 3"
 
       - name: ✅ Deployment Summary
         run: |
           echo "🎉 Deployment completed for version ${{ needs.release.outputs.new-release-version }}"
-          echo "📦 Released Version: ${{ needs.release.outputs.new-release-version }}"
-          echo "🏗️ Build Number: ${{ github.run_number }}"
-          echo "🌐 Client: http://${{ secrets.S3_BUCKET }}.s3-website.eu-north-1.amazonaws.com"
-          echo "🖥️ Server: https://api.lab1.warteamx.com/api"
-          echo "🔍 Health endpoint: https://api.lab1.warteamx.com/api/health"
+          echo "🌐 Client: https://lab1.warteamx.com"
+          echo "🖥️  Server: https://api.lab1.warteamx.com"
 
       - name: 🔍 Health Check
         run: |
-          echo "⏳ Waiting 30 seconds for server to start..."
-          sleep 30
-
-          echo "🔍 Checking server health via HTTPS..."
+          echo "⏳ Waiting 15 seconds for Lambda to warm up..."
+          sleep 15
           if curl -f -s https://api.lab1.warteamx.com/api/health; then
-            echo "✅ HTTPS server health check passed"
-
-            echo "🔍 Checking version endpoint..."
-            curl -s https://api.lab1.warteamx.com/api/version || echo "Version endpoint not available"
+            echo "✅ API health check passed"
           else
-            echo "❌ HTTPS server health check failed"
-            echo "🔍 Checking if container is running..."
-
-            # Check container status on EC2 using secrets
-            CONTAINER_STATUS=$(ssh -i ~/.ssh/lab1-todoapp-key.pem -o StrictHostKeyChecking=no ubuntu@56.228.14.41 \
-              'sudo docker ps --filter name=lab1-todoapp-server --format "{{.Status}}"' 2>/dev/null || echo "failed to connect")
-
-            if [[ "$CONTAINER_STATUS" == *"Up"* ]]; then
-              echo "✅ Container is running: $CONTAINER_STATUS"
-              echo "⚠️ HTTPS might need a few more seconds to stabilize"
-            else
-              echo "❌ Container issue: $CONTAINER_STATUS"
-              exit 1
-            fi
+            echo "❌ API health check failed"
+            exit 1
           fi
