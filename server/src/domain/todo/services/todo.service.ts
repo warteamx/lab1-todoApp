@@ -7,6 +7,7 @@ import {
 } from '../../../infrastructure/repositories/todo.repository';
 import { Todo } from '../entities/todo.entity';
 import { GetTodosFiltersDto } from '../dto/todo.dto';
+import { ValidationException } from '../../../common/exceptions';
 
 const getTodoDate = (todo: Todo): Date => {
   const value = todo.inserted_at ?? todo.created_at;
@@ -81,6 +82,9 @@ export const todoService: ITodoService = {
     user_id: string,
     metadata?: Partial<Pick<Todo, 'importance' | 'status' | 'display_order'>>
   ): Promise<Todo> {
+    if (typeof task !== 'string' || !task.trim()) {
+      throw new ValidationException('Task is required');
+    }
     return updateTodo(id, task, is_complete, user_id, metadata);
   },
   async deleteTodo(id: number, user_id: string): Promise<void> {

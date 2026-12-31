@@ -50,6 +50,26 @@ export class ConflictException extends BaseException {
   }
 }
 
+export class TooManyRequestsException extends BaseException {
+  readonly statusCode = 429;
+  readonly errorCode = 'TOO_MANY_REQUESTS';
+  readonly isOperational = true;
+
+  constructor(message: string = 'Too many requests') {
+    super(message);
+  }
+}
+
+export class AiServiceException extends BaseException {
+  readonly statusCode = 502;
+  readonly errorCode = 'AI_SERVICE_ERROR';
+  readonly isOperational = false;
+
+  constructor(message: string = 'AI help is unavailable, please try again') {
+    super(message);
+  }
+}
+
 export class InternalServerException extends BaseException {
   readonly statusCode = 500;
   readonly errorCode = 'INTERNAL_SERVER_ERROR';

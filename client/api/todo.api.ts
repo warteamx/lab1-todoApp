@@ -23,7 +23,7 @@ type TodoFilters = {
   limit?: number;
 };
 
-const getApiErrorMessage = async(
+export const getApiErrorMessage = async(
   response: Response,
   fallbackMessage: string
 ): Promise<string> => {
