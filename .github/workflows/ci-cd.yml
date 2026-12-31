@@ -265,20 +265,6 @@ jobs:
                CertificateArn=arn:aws:acm:us-east-1:936921399239:certificate/827a0de8-6f35-4b38-ba40-8ea4d8105e2b"
           echo "✅ Server deployed to Lambda"
 
-      # Deploy client to Amplify Gen 3
-      - name: 🌐 Deploy Client to Amplify Gen 3
-        run: |
-          cd client
-          cp -r ../artifacts/client-build-${{ needs.release.outputs.new-release-version }}/web/dist ./web/dist
-          aws amplifygen3 deploy --env production
-          echo "✅ Client deployed to Amplify Gen 3"
-
-      - name: ✅ Deployment Summary
-        run: |
-          echo "🎉 Deployment completed for version ${{ needs.release.outputs.new-release-version }}"
-          echo "🌐 Client: https://lab1.warteamx.com"
-          echo "🖥️  Server: https://api.lab1.warteamx.com"
-
       - name: 🔍 Health Check
         run: |
           echo "⏳ Waiting 15 seconds for Lambda to warm up..."
@@ -289,3 +275,18 @@ jobs:
             echo "❌ API health check failed"
             exit 1
           fi
+
+      # Deploy client to Amplify Gen 3
+      - name: 🌐 Deploy Client to Amplify Gen 3
+        run: |
+          cd client
+          mkdir -p ./web
+          cp -r ../artifacts/client-build-${{ needs.release.outputs.new-release-version }}/web/dist ./web/dist
+          aws amplifygen3 deploy --env production
+          echo "✅ Client deployed to Amplify Gen 3"
+
+      - name: ✅ Deployment Summary
+        run: |
+          echo "🎉 Deployment completed for version ${{ needs.release.outputs.new-release-version }}"
+          echo "🌐 Client: https://lab1.warteamx.com"
+          echo "🖥️  Server: https://api.lab1.warteamx.com"

@@ -66,14 +66,43 @@ describe('TodoIndexTab filters toggle', () => {
     expect(screen.getByText('Status')).toBeTruthy();
   });
 
-  it('uses day view and pending status as default filters', () => {
+  it('shows every pending task by default', () => {
     renderWithProviders(<TodoIndexTab />);
 
     expect(mockedUseTodos).toHaveBeenCalledWith({
-      view: 'day',
+      view: undefined,
       status: 'pending',
       importance: undefined,
       limit: 300,
     });
+  });
+
+  it('previews the AI answer and expands it on demand', () => {
+    const answer = '1. Pick a place\n2. Book it\n3. Pack';
+    mockedUseTodos.mockReturnValue({
+      data: [
+        {
+          id: 1,
+          task: 'Plan trip',
+          is_complete: false,
+          importance: 'high',
+          status: 'pending',
+          display_order: 1,
+          ai_answer: answer,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useTodos>);
+
+    renderWithProviders(<TodoIndexTab />);
+
+    expect(screen.getByText(`✨ ${answer}`).props.numberOfLines).toBe(2);
+
+    fireEvent.press(screen.getByText('More ▾'));
+
+    expect(
+      screen.getByText(`✨ ${answer}`).props.numberOfLines
+    ).toBeUndefined();
   });
 });

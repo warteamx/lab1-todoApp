@@ -32,6 +32,38 @@ const isRecoverableMetadataError = (error: unknown): boolean => {
   );
 };
 
+// The AI preview is optional, so a failing lookup must not break the list.
+const attachAiAnswers = async(
+  todos: Todo[],
+  user_id: string
+): Promise<Todo[]> => {
+  try {
+    const notes: Array<{ todo_id: number; answer: string }> = await sql`
+      SELECT
+        todo_id,
+        answer
+      FROM
+        todo_ai_notes
+      WHERE
+        user_id = ${user_id}
+    `;
+    const answers = new Map(
+      notes.map(note => [String(note.todo_id), note.answer])
+    );
+    return todos.map(todo => ({
+      ...todo,
+      ai_answer: answers.get(String(todo.id)) ?? null,
+    }));
+  } catch (error) {
+    logger.warn('AI notes unavailable while reading todos', {
+      user_id,
+      reason: (error as QueryError).message,
+      code: (error as QueryError).code,
+    });
+    return todos;
+  }
+};
+
 export async function getTodos(user_id: string): Promise<Todo[]> {
   try {
     try {
@@ -53,7 +85,7 @@ export async function getTodos(user_id: string): Promise<Todo[]> {
         ORDER BY
           COALESCE(m.display_order, t.id) ASC, t.id ASC
       `;
-      return res;
+      return await attachAiAnswers(res, user_id);
     } catch (error) {
       if (!isRecoverableMetadataError(error)) {
         throw error;
@@ -82,7 +114,7 @@ export async function getTodos(user_id: string): Promise<Todo[]> {
         ORDER BY
           t.id ASC
       `;
-      return fallback;
+      return await attachAiAnswers(fallback, user_id);
     }
   } catch (error) {
     throw new DatabaseException(`Failed to get todos: ${error}`);

@@ -23,14 +23,14 @@ paths:
       security:
         - Authorization: []
       responses:
-        "200":
+        '200':
           description: List of todos
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Todo"
+                  $ref: '#/components/schemas/Todo'
 
     post:
       tags:
@@ -43,14 +43,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateTodoDto"
+              $ref: '#/components/schemas/CreateTodoDto'
       responses:
-        "201":
+        '201':
           description: Created todo
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Todo"
+                $ref: '#/components/schemas/Todo'
 
     put:
       tags:
@@ -63,14 +63,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateTodoDto"
+              $ref: '#/components/schemas/UpdateTodoDto'
       responses:
-        "200":
+        '200':
           description: Updated todo
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Todo"
+                $ref: '#/components/schemas/Todo'
+        '400':
+          description: Task must not be empty
     delete:
       tags:
         - Todo
@@ -82,13 +84,93 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DeleteTodoDto"
+              $ref: '#/components/schemas/DeleteTodoDto'
       responses:
-        "204":
+        '204':
           description: No Content
+  /api/todo/{id}/ai:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags:
+        - Todo
+      summary: Get the saved AI answer and remaining daily requests
+      security:
+        - Authorization: []
+      responses:
+        '200':
+          description: AI state for the todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoAiState'
+        '404':
+          description: Todo not found
+    post:
+      tags:
+        - Todo
+      summary: Ask AI for help with a todo and save the answer
+      security:
+        - Authorization: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskTodoAiDto'
+      responses:
+        '200':
+          description: New AI answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoAiState'
+        '400':
+          description: Invalid preset or prompt
+        '404':
+          description: Todo not found
+        '429':
+          description: Daily limit reached
+        '502':
+          description: AI provider unavailable
 ## Components vs Schemas
 components:
   schemas:
+    AskTodoAiDto:
+      type: object
+      description: At least one of preset or prompt is required
+      properties:
+        preset:
+          type: string
+          enum: [steps, solutions, tips]
+        prompt:
+          type: string
+          maxLength: 300
+
+    TodoAiState:
+      type: object
+      properties:
+        note:
+          type: [object, 'null']
+          properties:
+            preset:
+              type: [string, 'null']
+            prompt:
+              type: [string, 'null']
+            answer:
+              type: string
+            updated_at:
+              type: string
+              format: date-time
+        remaining:
+          type: integer
+        limit:
+          type: integer
+
     Todo:
       type: object
       properties:

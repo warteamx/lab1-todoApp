@@ -183,6 +183,19 @@ describe('TodoService', () => {
   });
 
   describe('updateTodo', () => {
+    it.each(['', '   '])(
+      'rejects an empty task without updating the database',
+      async task => {
+        await expect(
+          todoService.updateTodo(1, task, false, mockUserId)
+        ).rejects.toMatchObject({
+          statusCode: 400,
+          message: 'Task is required',
+        });
+        expect(todoRepository.updateTodo).not.toHaveBeenCalled();
+      }
+    );
+
     it('should update a todo', async() => {
       // Arrange
       const todoId = 1;

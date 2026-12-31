@@ -8,6 +8,7 @@ import {
   PasswordInput,
   SearchInput,
 } from '../Input';
+import { View } from '../../View/View';
 import {
   renderWithTheme,
   MockIcon,
@@ -47,7 +48,8 @@ describe('<TextInput />', () => {
     });
 
     it('renders with helper text correctly', () => {
-      const { label, placeholder, helperText } = TEST_DATA.sampleProps.withHelperText;
+      const { label, placeholder, helperText } =
+        TEST_DATA.sampleProps.withHelperText;
       renderWithTheme(
         <TextInput
           label={label}
@@ -94,21 +96,20 @@ describe('<TextInput />', () => {
   });
 
   describe('Variants', () => {
-    it.each(TEST_DATA.variants)(
-      'renders %s variant correctly',
-      (variant) => {
-        renderWithTheme(
-          <TextInput
-            variant={variant}
-            label={`${variant} Input`}
-            placeholder={`${variant} placeholder`}
-          />
-        );
+    it.each(TEST_DATA.variants)('renders %s variant correctly', variant => {
+      renderWithTheme(
+        <TextInput
+          variant={variant}
+          label={`${variant} Input`}
+          placeholder={`${variant} placeholder`}
+        />
+      );
 
-        expect(screen.getByText(`${variant} Input`)).toBeTruthy();
-        expect(screen.getByPlaceholderText(`${variant} placeholder`)).toBeTruthy();
-      }
-    );
+      expect(screen.getByText(`${variant} Input`)).toBeTruthy();
+      expect(
+        screen.getByPlaceholderText(`${variant} placeholder`)
+      ).toBeTruthy();
+    });
 
     it('defaults to outline variant', () => {
       renderWithTheme(<TextInput placeholder="Default variant" />);
@@ -118,21 +119,18 @@ describe('<TextInput />', () => {
   });
 
   describe('Sizes', () => {
-    it.each(TEST_DATA.sizes)(
-      'renders %s size correctly',
-      (size) => {
-        renderWithTheme(
-          <TextInput
-            size={size}
-            label={`${size} Input`}
-            placeholder={`${size} placeholder`}
-          />
-        );
+    it.each(TEST_DATA.sizes)('renders %s size correctly', size => {
+      renderWithTheme(
+        <TextInput
+          size={size}
+          label={`${size} Input`}
+          placeholder={`${size} placeholder`}
+        />
+      );
 
-        expect(screen.getByText(`${size} Input`)).toBeTruthy();
-        expect(screen.getByPlaceholderText(`${size} placeholder`)).toBeTruthy();
-      }
-    );
+      expect(screen.getByText(`${size} Input`)).toBeTruthy();
+      expect(screen.getByPlaceholderText(`${size} placeholder`)).toBeTruthy();
+    });
 
     it('defaults to medium size', () => {
       renderWithTheme(<TextInput placeholder="Default size" />);
@@ -169,7 +167,8 @@ describe('<TextInput />', () => {
     });
 
     it('renders both left and right icons correctly', () => {
-      const { label, placeholder, leftIcon, rightIcon } = TEST_DATA.sampleProps.withIcons;
+      const { label, placeholder, leftIcon, rightIcon } =
+        TEST_DATA.sampleProps.withIcons;
       renderWithTheme(
         <TextInput
           label={label}
@@ -199,11 +198,7 @@ describe('<TextInput />', () => {
     it('renders disabled state correctly', () => {
       const { label, placeholder } = TEST_DATA.sampleProps.disabled;
       renderWithTheme(
-        <TextInput
-          label={label}
-          placeholder={placeholder}
-          disabled={true}
-        />
+        <TextInput label={label} placeholder={placeholder} disabled={true} />
       );
 
       const input = screen.getByPlaceholderText(placeholder);
@@ -214,11 +209,7 @@ describe('<TextInput />', () => {
     it('renders loading state correctly', () => {
       const { label, placeholder } = TEST_DATA.sampleProps.loading;
       renderWithTheme(
-        <TextInput
-          label={label}
-          placeholder={placeholder}
-          loading={true}
-        />
+        <TextInput label={label} placeholder={placeholder} loading={true} />
       );
 
       const input = screen.getByPlaceholderText(placeholder);
@@ -237,12 +228,7 @@ describe('<TextInput />', () => {
   describe('Interactions', () => {
     it('handles focus events correctly', () => {
       const onFocus = jest.fn();
-      renderWithTheme(
-        <TextInput
-          placeholder="Focus test"
-          onFocus={onFocus}
-        />
-      );
+      renderWithTheme(<TextInput placeholder="Focus test" onFocus={onFocus} />);
 
       const input = screen.getByPlaceholderText('Focus test');
       fireEvent(input, 'focus', TEST_DATA.textInputEvents.focus);
@@ -252,12 +238,7 @@ describe('<TextInput />', () => {
 
     it('handles blur events correctly', () => {
       const onBlur = jest.fn();
-      renderWithTheme(
-        <TextInput
-          placeholder="Blur test"
-          onBlur={onBlur}
-        />
-      );
+      renderWithTheme(<TextInput placeholder="Blur test" onBlur={onBlur} />);
 
       const input = screen.getByPlaceholderText('Blur test');
       fireEvent(input, 'blur', TEST_DATA.textInputEvents.blur);
@@ -268,16 +249,15 @@ describe('<TextInput />', () => {
     it('handles text change events correctly', () => {
       const onChangeText = jest.fn();
       renderWithTheme(
-        <TextInput
-          placeholder="Change text test"
-          onChangeText={onChangeText}
-        />
+        <TextInput placeholder="Change text test" onChangeText={onChangeText} />
       );
 
       const input = screen.getByPlaceholderText('Change text test');
       fireEvent.changeText(input, TEST_DATA.textInputEvents.changeText);
 
-      expect(onChangeText).toHaveBeenCalledWith(TEST_DATA.textInputEvents.changeText);
+      expect(onChangeText).toHaveBeenCalledWith(
+        TEST_DATA.textInputEvents.changeText
+      );
     });
 
     it('does not handle events when disabled', () => {
@@ -301,10 +281,7 @@ describe('<TextInput />', () => {
   describe('Layout and Styling', () => {
     it('applies fullWidth correctly', () => {
       renderWithTheme(
-        <TextInput
-          placeholder="Full width test"
-          fullWidth={true}
-        />
+        <TextInput placeholder="Full width test" fullWidth={true} />
       );
 
       const input = screen.getByPlaceholderText('Full width test');
@@ -327,10 +304,7 @@ describe('<TextInput />', () => {
     it('applies custom input style', () => {
       const customStyle = { fontSize: 20 };
       renderWithTheme(
-        <TextInput
-          placeholder="Custom input style"
-          inputStyle={customStyle}
-        />
+        <TextInput placeholder="Custom input style" inputStyle={customStyle} />
       );
 
       const input = screen.getByPlaceholderText('Custom input style');
@@ -372,10 +346,7 @@ describe('<TextInput />', () => {
 
     it('provides accessible labels', () => {
       renderWithTheme(
-        <TextInput
-          label="Test Label"
-          placeholder="Test placeholder"
-        />
+        <TextInput label="Test Label" placeholder="Test placeholder" />
       );
 
       const label = screen.getByText('Test Label');
@@ -384,10 +355,7 @@ describe('<TextInput />', () => {
 
     it('provides accessible helper text', () => {
       renderWithTheme(
-        <TextInput
-          placeholder="Test"
-          helperText="Helper information"
-        />
+        <TextInput placeholder="Test" helperText="Helper information" />
       );
 
       const helperText = screen.getByText('Helper information');
@@ -396,10 +364,7 @@ describe('<TextInput />', () => {
 
     it('provides accessible error text', () => {
       renderWithTheme(
-        <TextInput
-          placeholder="Test"
-          errorText="Error information"
-        />
+        <TextInput placeholder="Test" errorText="Error information" />
       );
 
       const errorText = screen.getByText('Error information');
@@ -418,7 +383,9 @@ describe('<TextInput />', () => {
           expect(screen.getByText(scenario.props.label)).toBeTruthy();
         }
         if ('placeholder' in scenario.props && scenario.props.placeholder) {
-          expect(screen.getByPlaceholderText(scenario.props.placeholder)).toBeTruthy();
+          expect(
+            screen.getByPlaceholderText(scenario.props.placeholder)
+          ).toBeTruthy();
         }
       }
     );
@@ -442,17 +409,17 @@ describe('<TextInput />', () => {
       expect(screen.getByPlaceholderText('Test')).toBeTruthy();
     });
 
-    it('handles empty strings gracefully', () => {
-      renderWithTheme(
-        <TextInput
-          label=""
-          placeholder=""
-          helperText=""
-          errorText=""
-        />
-      );
-      // Component should render without errors
-      expect(true).toBe(true);
+    it.each([
+      { label: '' },
+      { helperText: '' },
+      { errorText: '' },
+      { helperText: '', errorText: '' },
+    ])('does not pass empty text to a view: %j', props => {
+      const { UNSAFE_getAllByType } = renderWithTheme(<TextInput {...props} />);
+
+      for (const view of UNSAFE_getAllByType(View)) {
+        expect(React.Children.toArray(view.props.children)).not.toContain('');
+      }
     });
   });
 });
@@ -461,10 +428,7 @@ describe('Preset Input Components', () => {
   describe('<OutlineInput />', () => {
     it('renders with outline variant', () => {
       renderWithTheme(
-        <OutlineInput
-          label="Outline Input"
-          placeholder="Outline placeholder"
-        />
+        <OutlineInput label="Outline Input" placeholder="Outline placeholder" />
       );
 
       expect(screen.getByText('Outline Input')).toBeTruthy();
@@ -475,10 +439,7 @@ describe('Preset Input Components', () => {
   describe('<FilledInput />', () => {
     it('renders with filled variant', () => {
       renderWithTheme(
-        <FilledInput
-          label="Filled Input"
-          placeholder="Filled placeholder"
-        />
+        <FilledInput label="Filled Input" placeholder="Filled placeholder" />
       );
 
       expect(screen.getByText('Filled Input')).toBeTruthy();
@@ -503,10 +464,7 @@ describe('Preset Input Components', () => {
   describe('<PasswordInput />', () => {
     it('renders with secure text entry by default', () => {
       renderWithTheme(
-        <PasswordInput
-          label="Password"
-          placeholder="Enter password"
-        />
+        <PasswordInput label="Password" placeholder="Enter password" />
       );
 
       expect(screen.getByText('Password')).toBeTruthy();
@@ -515,11 +473,7 @@ describe('Preset Input Components', () => {
     });
 
     it('toggles password visibility', () => {
-      renderWithTheme(
-        <PasswordInput
-          placeholder="Enter password"
-        />
-      );
+      renderWithTheme(<PasswordInput placeholder="Enter password" />);
 
       const showButton = screen.getByText('Show');
       fireEvent.press(showButton);
@@ -550,7 +504,9 @@ describe('Preset Input Components', () => {
       );
 
       expect(screen.getByText('Custom Search')).toBeTruthy();
-      expect(screen.getByPlaceholderText('Custom search placeholder')).toBeTruthy();
+      expect(
+        screen.getByPlaceholderText('Custom search placeholder')
+      ).toBeTruthy();
       expect(screen.getByText('🔍')).toBeTruthy();
     });
   });

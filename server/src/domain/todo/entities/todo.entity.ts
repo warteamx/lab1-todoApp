@@ -8,4 +8,5 @@ export interface Todo {
   importance: 'low' | 'medium' | 'high';
   status: 'pending' | 'in_progress' | 'completed';
   display_order: number;
+  ai_answer?: string | null;
 }

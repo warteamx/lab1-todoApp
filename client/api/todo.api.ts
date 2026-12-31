@@ -11,6 +11,7 @@ export type Todo = {
   importance: 'low' | 'medium' | 'high';
   status: 'pending' | 'in_progress' | 'completed';
   display_order: number;
+  ai_answer?: string | null;
 };
 
 const API_URL = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TODO}`;
@@ -23,7 +24,7 @@ type TodoFilters = {
   limit?: number;
 };
 
-const getApiErrorMessage = async(
+export const getApiErrorMessage = async(
   response: Response,
   fallbackMessage: string
 ): Promise<string> => {

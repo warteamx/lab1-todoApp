@@ -128,10 +128,20 @@ Our application is organized around these business domains:
 
 **API Endpoints**:
 
-- `GET /api/todo` - Get user's todos
+- `GET /api/todo` - Get user's todos (each includes `ai_answer`, the saved AI answer or `null`)
 - `POST /api/todo` - Create new todo
 - `PUT /api/todo/:id` - Update todo
 - `DELETE /api/todo/:id` - Delete todo
+- `GET /api/todo/:id/ai` - Get the saved AI answer and remaining requests
+- `POST /api/todo/:id/ai` - Ask AI for help (`preset` and/or `prompt`)
+
+**AI Help** (AWS Bedrock):
+
+- Model set by `BEDROCK_MODEL_ID` (default `eu.amazon.nova-lite-v1:0`)
+- 10 requests per user per day (UTC); the latest answer is saved per todo
+- Running locally uses your AWS CLI credentials (`bedrock:InvokeModel` required).
+  Docker containers need credentials passed in separately.
+- Database tables: `server/db/migrations/001_todo_ai.sql`
 
 ### 👤 Profile Domain
 

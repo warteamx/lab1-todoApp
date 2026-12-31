@@ -3,6 +3,12 @@ Transform: AWS::Serverless-2016-10-31
 Description: lab1-todoApp Express API on Lambda + API Gateway
 
 Parameters:
+  BedrockModelId:
+    Type: String
+    Description: EU cross-region inference profile used for AI help
+    Default: eu.amazon.nova-lite-v1:0
+    AllowedPattern: "^eu\\..*"
+    ConstraintDescription: "Must be an EU cross-region inference profile ID starting with 'eu.'"
   SupabaseUrl:
     Type: String
     Description: Supabase project URL
@@ -24,7 +30,7 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: nodejs22.x
+    Runtime: nodejs24.x
     Timeout: 29
     MemorySize: 512
     Environment:
@@ -34,12 +40,19 @@ Globals:
         SUPABASE_KEY: !Ref SupabaseKey
         SUPABASE_DB_URL: !Ref SupabaseDbUrl
         ALLOWED_ORIGINS: !Ref AllowedOrigins
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
 
 Resources:
   TodoAppApi:
     Type: AWS::Serverless::Api
     Properties:
       StageName: prod
+      # Applies to the whole API, not only the AI routes
+      MethodSettings:
+        - ResourcePath: '/*'
+          HttpMethod: '*'
+          ThrottlingRateLimit: 20
+          ThrottlingBurstLimit: 40
       Domain:
         DomainName: api.lab1.warteamx.com
         CertificateArn: !Ref CertificateArn
@@ -54,6 +67,16 @@ Resources:
       Handler: dist/lambda.handler
       CodeUri: ./
       Description: lab1-todoApp Express API
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}'
+                # The EU profile may route to the model in any EU region
+                - !Sub
+                  - 'arn:aws:bedrock:eu-*::foundation-model/${ModelId}'
+                  - ModelId: !Select [1, !Split ['eu.', !Ref BedrockModelId]]
       Events:
         ProxyApi:
           Type: Api

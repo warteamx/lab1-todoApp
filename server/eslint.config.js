@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 const eslint = require('@eslint/js');
 const tseslint = require('@typescript-eslint/eslint-plugin');
 const tsparser = require('@typescript-eslint/parser');
@@ -24,6 +23,7 @@ module.exports = [
         require: 'readonly',
         exports: 'readonly',
         Express: 'readonly',
+        AbortSignal: 'readonly',
       },
     },
     plugins: {

@@ -192,6 +192,7 @@ docker-compose logs -f server
 - **Combined logs**: `./logs/combined.log`
 - **Error logs**: `./logs/error.log`
 - **Container logs**: Available via `docker logs`
+- **AWS Lambda**: Console logs are available in CloudWatch; Lambda does not write log files.
 
 ## 🔒 Security Features
 

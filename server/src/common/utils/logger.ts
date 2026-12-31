@@ -27,7 +27,7 @@ const consoleFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
   winston.format.colorize({ all: true }),
   winston.format.printf(
-    (info) => `${info.timestamp} ${info.level}: ${info.message}`
+    info => `${info.timestamp} ${info.level}: ${info.message}`
   )
 );
 
@@ -36,24 +36,25 @@ const fileFormat = winston.format.combine(
   winston.format.json()
 );
 
-// Define which transports the logger must use to print out messages
-const transports = [
-  // Allow console logging only in development
+const transports: winston.transport[] = [
   new winston.transports.Console({
     format: consoleFormat,
   }),
-  // Allow to print all the error level messages inside the error.log file
-  new winston.transports.File({
-    filename: path.join(process.cwd(), 'logs/error.log'),
-    level: 'error',
-    format: fileFormat,
-  }),
-  // Allow to print all the error message inside the all.log file
-  new winston.transports.File({
-    filename: path.join(process.cwd(), 'logs/combined.log'),
-    format: fileFormat,
-  }),
 ];
+
+if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  transports.push(
+    new winston.transports.File({
+      filename: path.join(process.cwd(), 'logs/error.log'),
+      level: 'error',
+      format: fileFormat,
+    }),
+    new winston.transports.File({
+      filename: path.join(process.cwd(), 'logs/combined.log'),
+      format: fileFormat,
+    })
+  );
+}
 
 // Create the logger instance that has to be exported
 // and used to log messages.
@@ -89,11 +90,11 @@ export const maskSensitiveData = (data: unknown): unknown => {
     'session',
   ];
 
-  const masked = { ...data as Record<string, unknown> };
+  const masked = { ...(data as Record<string, unknown>) };
 
-  Object.keys(masked).forEach((key) => {
+  Object.keys(masked).forEach(key => {
     const lowerKey = key.toLowerCase();
-    if (sensitiveFields.some((field) => lowerKey.includes(field))) {
+    if (sensitiveFields.some(field => lowerKey.includes(field))) {
       masked[key] = '***MASKED***';
     } else if (typeof masked[key] === 'object' && masked[key] !== null) {
       masked[key] = maskSensitiveData(masked[key]);
@@ -106,24 +107,38 @@ export const maskSensitiveData = (data: unknown): unknown => {
 // Logger methods with different levels
 export const logger = {
   error: (message: string, meta?: Record<string, unknown>) => {
-    const logData = meta ? { message, ...maskSensitiveData(meta) as Record<string, unknown> } : message;
+    const logData = meta
+      ? { message, ...(maskSensitiveData(meta) as Record<string, unknown>) }
+      : message;
     Logger.error(logData);
   },
   warn: (message: string, meta?: Record<string, unknown>) => {
-    const logData = meta ? { message, ...maskSensitiveData(meta) as Record<string, unknown> } : message;
+    const logData = meta
+      ? { message, ...(maskSensitiveData(meta) as Record<string, unknown>) }
+      : message;
     Logger.warn(logData);
   },
   info: (message: string, meta?: Record<string, unknown>) => {
     const isDev = process.env.NODE_ENV === 'development';
     const logData = meta
-      ? { message, ...(isDev ? meta : maskSensitiveData(meta) as Record<string, unknown>) }
+      ? {
+        message,
+        ...(isDev
+          ? meta
+          : (maskSensitiveData(meta) as Record<string, unknown>)),
+      }
       : message;
     Logger.info(logData);
   },
   http: (message: string, meta?: Record<string, unknown>) => {
     const isDev = process.env.NODE_ENV === 'development';
     const logData = meta
-      ? { message, ...(isDev ? meta : maskSensitiveData(meta) as Record<string, unknown>) }
+      ? {
+        message,
+        ...(isDev
+          ? meta
+          : (maskSensitiveData(meta) as Record<string, unknown>)),
+      }
       : message;
     Logger.http(logData);
   },
