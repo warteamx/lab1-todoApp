@@ -71,6 +71,7 @@ export function useAskTodoAi(todoId: string) {
     mutationFn: (data: AskTodoAiDto) => askTodoAi(todoId, data, token),
     onSuccess: state => {
       queryClient.setQueryData(['todoAi', todoId], state);
+      queryClient.invalidateQueries({ queryKey: ['todos'] });
     },
   });
 }

@@ -128,7 +128,7 @@ Our application is organized around these business domains:
 
 **API Endpoints**:
 
-- `GET /api/todo` - Get user's todos
+- `GET /api/todo` - Get user's todos (each includes `ai_answer`, the saved AI answer or `null`)
 - `POST /api/todo` - Create new todo
 - `PUT /api/todo/:id` - Update todo
 - `DELETE /api/todo/:id` - Delete todo

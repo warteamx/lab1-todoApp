@@ -32,6 +32,13 @@ export default function TabLayout() {
       };
     }
 
+    if (routeString === 'editTodo') {
+      return {
+        title: 'Edit ToDo',
+        subtitle: 'Update your task',
+      };
+    }
+
     if (segments.some(segment => String(segment) === 'todo')) {
       return {
         title: 'ToDo List',
@@ -93,12 +100,7 @@ export default function TabLayout() {
         options={{
           title: 'ToDo',
           headerShown: true,
-          header: () => (
-            <NavigationHeader
-              title="ToDo List"
-              subtitle="Manage your tasks"
-            />
-          ),
+          header: () => <NavigationHeader {...getHeaderProps()} />,
           tabBarIcon: ({ color }) => (
             <TabBarIcon name="check-square" color={color} />
           ),
@@ -111,10 +113,7 @@ export default function TabLayout() {
           title: 'Demo',
           headerShown: true,
           header: () => (
-            <NavigationHeader
-              title="UI Demo"
-              subtitle="Component showcase"
-            />
+            <NavigationHeader title="UI Demo" subtitle="Component showcase" />
           ),
           tabBarIcon: ({ color }) => (
             <TabBarIcon name="paint-brush" color={color} />
@@ -133,7 +132,9 @@ export default function TabLayout() {
               subtitle="App version and demos"
             />
           ),
-          tabBarIcon: ({ color }) => <TabBarIcon name="info-circle" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon name="info-circle" color={color} />
+          ),
         }}
       />
 
@@ -143,10 +144,7 @@ export default function TabLayout() {
           title: 'Profile 🧑',
           headerShown: true,
           header: () => (
-            <NavigationHeader
-              title="Profile"
-              subtitle="Manage your account"
-            />
+            <NavigationHeader title="Profile" subtitle="Manage your account" />
           ),
           tabBarIcon: ({ color }) => <TabBarIcon name="user" color={color} />,
         }}

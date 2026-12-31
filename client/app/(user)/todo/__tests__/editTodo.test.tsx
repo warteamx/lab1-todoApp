@@ -1,5 +1,4 @@
 import React from 'react';
-import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import EditTodoTab from '../editTodo';
@@ -103,8 +102,7 @@ describe('EditTodoTab', () => {
     expect(back).toHaveBeenCalled();
   });
 
-  it('shows an Alert when update fails', () => {
-    jest.spyOn(Alert, 'alert');
+  it('shows the error message when update fails', () => {
     updateMutate.mockImplementation((_payload: any, { onError }: any) =>
       onError(new Error('network error'))
     );
@@ -112,13 +110,30 @@ describe('EditTodoTab', () => {
     renderWithProviders(<EditTodoTab />);
     fireEvent.press(screen.getByText('Save Changes'));
 
-    expect(Alert.alert).toHaveBeenCalledWith('Error', 'network error');
+    expect(screen.getByText('network error')).toBeTruthy();
   });
 
-  it('calls deleteTodo.mutate when Delete is pressed', () => {
+  const confirmDelete = () => {
+    fireEvent.press(screen.getByText('Delete ToDo'));
+    fireEvent.press(screen.getByText('Confirm delete'));
+  };
+
+  it('deletes only after the confirmation', () => {
     renderWithProviders(<EditTodoTab />);
     fireEvent.press(screen.getByText('Delete ToDo'));
+    expect(deleteMutate).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText('Confirm delete'));
     expect(deleteMutate).toHaveBeenCalledWith('1', expect.any(Object));
+  });
+
+  it('keeps the todo when the deletion is cancelled', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Delete ToDo'));
+    fireEvent.press(screen.getByText('Cancel'));
+
+    expect(screen.queryByText('Confirm delete')).toBeNull();
+    expect(deleteMutate).not.toHaveBeenCalled();
   });
 
   it('navigates back after a successful delete', () => {
@@ -129,32 +144,31 @@ describe('EditTodoTab', () => {
     );
 
     renderWithProviders(<EditTodoTab />);
-    fireEvent.press(screen.getByText('Delete ToDo'));
+    confirmDelete();
 
     expect(back).toHaveBeenCalled();
   });
 
-  it('shows an Alert when delete fails', () => {
-    jest.spyOn(Alert, 'alert');
+  it('shows the error message when delete fails', () => {
     deleteMutate.mockImplementation((_id: string, { onError }: any) =>
       onError(new Error('delete failed'))
     );
 
     renderWithProviders(<EditTodoTab />);
-    fireEvent.press(screen.getByText('Delete ToDo'));
+    confirmDelete();
 
-    expect(Alert.alert).toHaveBeenCalledWith('Error', 'delete failed');
+    expect(screen.getByText('delete failed')).toBeTruthy();
   });
 
   it('changing importance updates the button variant', () => {
     renderWithProviders(<EditTodoTab />);
-    fireEvent.press(screen.getByText('high'));
+    fireEvent.press(screen.getByText('High'));
     expect(updateMutate).not.toHaveBeenCalled(); // no save triggered yet
   });
 
-  it('toggling the status button syncs the completed state', () => {
+  it('saves a completed status as a completed todo', () => {
     renderWithProviders(<EditTodoTab />);
-    fireEvent.press(screen.getByText('completed'));
+    fireEvent.press(screen.getByText('Completed'));
     fireEvent.press(screen.getByText('Save Changes'));
     expect(updateMutate).toHaveBeenCalledWith(
       expect.objectContaining({ is_complete: true, status: 'completed' }),

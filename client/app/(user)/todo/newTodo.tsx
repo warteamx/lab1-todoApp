@@ -1,53 +1,59 @@
 import React, { useState } from 'react';
-import { Switch } from 'react-native';
-import { useCreateTodo } from '@/api/todo.api';
+import { ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Todo, useCreateTodo } from '@/api/todo.api';
 import { useTheme } from '@/providers/themeProvider';
 import { View } from '@/components/ui/View/View';
 import { Text } from '@/components/ui/Text/Text';
 import { Button } from '@/components/ui/Button/Button';
 import { TextInput } from '@/components/ui/Input/Input';
+import {
+  CONTENT_MAX_WIDTH,
+  IMPORTANCE_LABELS,
+  STATUS_LABELS,
+} from '@/constants/todo';
 
 export default function NewTodoTab() {
   const [task, setTask] = useState('');
-  const [isCompleted, setIsCompleted] = useState(false);
-  const [importance, setImportance] = useState<'low' | 'medium' | 'high'>('medium');
-  const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed'>(
-    'pending'
-  );
+  const [importance, setImportance] = useState<Todo['importance']>('medium');
+  const [status, setStatus] = useState<Todo['status']>('pending');
   const { mutate, isPending, error } = useCreateTodo();
   const { theme } = useTheme();
+  const router = useRouter();
 
   const handleAddTodo = () => {
     if (!task.trim()) return;
     mutate(
       {
         task,
-        is_complete: isCompleted || status === 'completed',
+        is_complete: status === 'completed',
         importance,
         status,
       },
       {
         onSuccess: () => {
           setTask('');
-          setIsCompleted(false);
           setImportance('medium');
           setStatus('pending');
+          if (router.canGoBack()) router.back();
+          else router.replace('/(user)/todo');
         },
       }
     );
   };
 
   return (
-    <View flex={1} padding="6xl" backgroundColor="background">
-      <Text
-        variant="headlineMedium"
-        color="textPrimary"
-        style={{ marginBottom: 24 }}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View
+        padding="lg"
+        width="100%"
+        maxWidth={CONTENT_MAX_WIDTH}
+        alignSelf="center"
+        style={{ gap: 20 }}
       >
-        Add New ToDo
-      </Text>
-
-      <View style={{ gap: 20 }}>
         <TextInput
           label="Task"
           value={task}
@@ -57,34 +63,19 @@ export default function NewTodoTab() {
           size="medium"
         />
 
-        <View flexDirection="row" alignItems="center" style={{ gap: 12 }}>
-          <Switch
-            value={isCompleted}
-            onValueChange={value => {
-              setIsCompleted(value);
-              setStatus(value ? 'completed' : 'pending');
-            }}
-            trackColor={{
-              false: theme.colors.neutral300,
-              true: theme.colors.interactive,
-            }}
-            thumbColor={
-              isCompleted ? theme.colors.surface : theme.colors.neutral100
-            }
-          />
-          <Text variant="bodyMedium" color="textPrimary">
-            {isCompleted ? 'Mark as completed' : 'Mark as pending'}
-          </Text>
-        </View>
         <View>
-          <Text variant="labelMedium" color="textSecondary" style={{ marginBottom: 8 }}>
+          <Text
+            variant="labelMedium"
+            color="textSecondary"
+            style={{ marginBottom: 8 }}
+          >
             Importance
           </Text>
           <View flexDirection="row" style={{ gap: 8 }}>
             {(['low', 'medium', 'high'] as const).map(level => (
               <Button
                 key={level}
-                title={level}
+                title={IMPORTANCE_LABELS[level]}
                 size="small"
                 variant={importance === level ? 'primary' : 'outline'}
                 onPress={() => setImportance(level)}
@@ -94,44 +85,43 @@ export default function NewTodoTab() {
         </View>
 
         <View>
-          <Text variant="labelMedium" color="textSecondary" style={{ marginBottom: 8 }}>
+          <Text
+            variant="labelMedium"
+            color="textSecondary"
+            style={{ marginBottom: 8 }}
+          >
             Status
           </Text>
           <View flexDirection="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {(['pending', 'in_progress', 'completed'] as const).map(nextStatus => (
-              <Button
-                key={nextStatus}
-                title={nextStatus}
-                size="small"
-                variant={status === nextStatus ? 'primary' : 'outline'}
-                onPress={() => {
-                  setStatus(nextStatus);
-                  setIsCompleted(nextStatus === 'completed');
-                }}
-              />
-            ))}
+            {(['pending', 'in_progress', 'completed'] as const).map(
+              nextStatus => (
+                <Button
+                  key={nextStatus}
+                  title={STATUS_LABELS[nextStatus]}
+                  size="small"
+                  variant={status === nextStatus ? 'primary' : 'outline'}
+                  onPress={() => setStatus(nextStatus)}
+                />
+              )
+            )}
           </View>
         </View>
-        <View marginTop="lg" maxWidth={400} alignSelf="center" width="100%">
+
+        {error && (
+          <Text variant="bodyMedium" color="error">
+            {(error as Error).message}
+          </Text>
+        )}
+
+        <View alignItems="flex-end">
           <Button
             title="Add ToDo Task"
-            variant="primary"
-            size="large"
-            fullWidth
             onPress={handleAddTodo}
             disabled={isPending || !task.trim()}
             loading={isPending}
           />
         </View>
-
-        {error && (
-          <View padding="md" backgroundColor="error" borderRadius="md">
-            <Text variant="bodyMedium" color="textOnPrimary">
-              Error: {(error as Error).message}
-            </Text>
-          </View>
-        )}
       </View>
-    </View>
+    </ScrollView>
   );
 }

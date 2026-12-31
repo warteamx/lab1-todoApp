@@ -7,25 +7,31 @@ import { View } from '@/components/ui/View/View';
 import { Text } from '@/components/ui/Text/Text';
 import { Button } from '@/components/ui/Button/Button';
 import { Card } from '@/components/ui/Card/Card';
+import { TodoCard } from '@/components/modules/TodoCard';
+import {
+  CONTENT_MAX_WIDTH,
+  IMPORTANCE_LABELS,
+  STATUS_LABELS,
+} from '@/constants/todo';
 
 type ViewMode = 'all' | 'day' | 'week' | 'month';
 type StatusFilter = 'all' | Todo['status'];
 type ImportanceFilter = 'all' | Todo['importance'];
 
-const formatDateYMDHM = (value: unknown): string => {
-  const d = value instanceof Date ? value : new Date(value as string);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  return `📅 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ⏰ ${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
+const VIEW_LABELS: Record<ViewMode, string> = {
+  all: 'All dates',
+  day: 'Today',
+  week: 'This week',
+  month: 'This month',
 };
+const IMPORTANCE_OPTIONS = { all: 'All', ...IMPORTANCE_LABELS };
+const STATUS_OPTIONS = { all: 'All', ...STATUS_LABELS };
 
 const FILTER_BUTTON_STYLE = { marginRight: 8, marginBottom: 8 };
 
 export default function TodoIndexTab() {
   const [showFilters, setShowFilters] = React.useState(false);
-  const [viewMode, setViewMode] = React.useState<ViewMode>('day');
+  const [viewMode, setViewMode] = React.useState<ViewMode>('all');
   const [statusFilter, setStatusFilter] =
     React.useState<StatusFilter>('pending');
   const [importanceFilter, setImportanceFilter] =
@@ -45,9 +51,13 @@ export default function TodoIndexTab() {
 
   const todos = useMemo(() => data ?? [], [data]);
 
-  const persistDailyOrder = async(items: Todo[]) => {
+  // Week and month views are sorted by date, so manual order has no effect there.
+  const canReorder = viewMode === 'all' || viewMode === 'day';
+
+  const persistOrder = async(items: Todo[]) => {
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index];
+      if (item.display_order === index + 1) continue;
       await updateTodo.mutateAsync({
         id: item.id,
         task: item.task,
@@ -61,14 +71,16 @@ export default function TodoIndexTab() {
   };
 
   const moveTodo = async(sourceIndex: number, targetIndex: number) => {
-    if (viewMode !== 'day') return;
+    if (!canReorder) return;
     if (targetIndex < 0 || targetIndex >= todos.length) return;
     const reordered = [...todos];
     const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(targetIndex, 0, moved);
     setOrderingTodoId(moved.id);
     try {
-      await persistDailyOrder(reordered);
+      await persistOrder(reordered);
+    } catch {
+      // Shown through updateTodo.error
     } finally {
       setOrderingTodoId(null);
     }
@@ -87,9 +99,18 @@ export default function TodoIndexTab() {
     }
   };
 
+  const activeFilters = [
+    VIEW_LABELS[viewMode],
+    statusFilter === 'all' ? 'Any status' : STATUS_LABELS[statusFilter],
+    importanceFilter !== 'all' &&
+      `${IMPORTANCE_LABELS[importanceFilter]} importance`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const renderFilterRow = (
     title: string,
-    values: string[],
+    options: Record<string, string>,
     selected: string,
     onPress: (value: string) => void
   ) => (
@@ -102,10 +123,10 @@ export default function TodoIndexTab() {
         {title}
       </Text>
       <View flexDirection="row" style={{ flexWrap: 'wrap' }}>
-        {values.map(value => (
+        {Object.entries(options).map(([value, label]) => (
           <Button
             key={`${title}-${value}`}
-            title={value}
+            title={label}
             size="small"
             variant={selected === value ? 'primary' : 'outline'}
             style={FILTER_BUTTON_STYLE}
@@ -117,45 +138,58 @@ export default function TodoIndexTab() {
   );
 
   return (
-    <View flex={1} padding="lg" backgroundColor="background">
-      <Text
-        variant="headlineMedium"
-        color="textPrimary"
-        style={{ marginBottom: 16 }}
+    <View
+      flex={1}
+      padding="lg"
+      width="100%"
+      maxWidth={CONTENT_MAX_WIDTH}
+      alignSelf="center"
+    >
+      <View
+        flexDirection="row"
+        alignItems="center"
+        marginBottom="md"
+        style={{ gap: 12 }}
       >
-        ToDo List
-      </Text>
-
-      <View marginBottom="md" maxWidth={220}>
         <Button
           title={showFilters ? '▼ Filter' : '▶ Filter'}
           variant="outline"
           size="small"
           onPress={() => setShowFilters(prev => !prev)}
         />
+        <View flex={1}>
+          <Text variant="bodySmall" color="textSecondary">
+            {activeFilters}
+          </Text>
+        </View>
+        <Link href={'/(user)/todo/newTodo'} asChild>
+          <Button title="+ Add task" size="small" />
+        </Link>
       </View>
 
       {showFilters && (
         <Card padding="md" style={{ marginBottom: 12 }}>
-          {renderFilterRow(
-            'View',
-            ['all', 'day', 'week', 'month'],
-            viewMode,
-            value => setViewMode(value as ViewMode)
+          {renderFilterRow('View', VIEW_LABELS, viewMode, value =>
+            setViewMode(value as ViewMode)
           )}
           {renderFilterRow(
             'Importance',
-            ['all', 'high', 'medium', 'low'],
+            IMPORTANCE_OPTIONS,
             importanceFilter,
             value => setImportanceFilter(value as ImportanceFilter)
           )}
-          {renderFilterRow(
-            'Status',
-            ['all', 'pending', 'in_progress', 'completed'],
-            statusFilter,
-            value => setStatusFilter(value as StatusFilter)
+          {renderFilterRow('Status', STATUS_OPTIONS, statusFilter, value =>
+            setStatusFilter(value as StatusFilter)
           )}
         </Card>
+      )}
+
+      {updateTodo.error && (
+        <View marginBottom="md">
+          <Text variant="bodyMedium" color="error">
+            {updateTodo.error.message}
+          </Text>
+        </View>
       )}
 
       {isLoading && (
@@ -179,87 +213,22 @@ export default function TodoIndexTab() {
           data={todos}
           keyExtractor={item => String(item.id)}
           renderItem={({ item, index }) => (
-            <View
-              marginBottom="md"
-              maxWidth={900}
-              alignSelf="center"
-              width="100%"
-            >
-              <Card padding="lg">
-                <View
-                  flexDirection="row"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                >
-                  <View flex={1}>
-                    <Text variant="titleMedium" color="textPrimary">
-                      {item.task}
-                    </Text>
-                    <Text
-                      variant="bodySmall"
-                      color="textSecondary"
-                      style={{ marginTop: 6 }}
-                    >
-                      {formatDateYMDHM(item.inserted_at ?? item.created_at)}
-                    </Text>
-                    <Text
-                      variant="bodySmall"
-                      color="textTertiary"
-                      style={{ marginTop: 4 }}
-                    >
-                      Importance: {item.importance}
-                    </Text>
-                    <Text
-                      variant="labelMedium"
-                      color="textPrimary"
-                      style={{ marginTop: 6 }}
-                    >
-                      Status: {item.status}
-                    </Text>
-                  </View>
-
-                  <View marginLeft="md" alignItems="flex-end">
-                    <Link href={`/(user)/todo/editTodo?id=${item.id}`} asChild>
-                      <Text variant="labelMedium" color="interactive">
-                        ✏️ Edit
-                      </Text>
-                    </Link>
-                    {viewMode === 'day' && (
-                      <View marginTop="sm">
-                        <Button
-                          title="↑"
-                          size="small"
-                          variant="outline"
-                          style={{ marginBottom: 6 }}
-                          onPress={() => moveTodo(index, index - 1)}
-                          disabled={index === 0 || orderingTodoId === item.id}
-                        />
-                        <Button
-                          title="↓"
-                          size="small"
-                          variant="outline"
-                          onPress={() => moveTodo(index, index + 1)}
-                          disabled={
-                            index === todos.length - 1 ||
-                            orderingTodoId === item.id
-                          }
-                        />
-                      </View>
-                    )}
-                  </View>
-                </View>
-
-                {!item.is_complete && (
-                  <View marginTop="md">
-                    <Button
-                      title="Mark as Completed"
-                      variant="secondary"
-                      size="small"
-                      onPress={() => handleMarkCompleted(item)}
-                    />
-                  </View>
-                )}
-              </Card>
+            <View marginBottom="md">
+              <TodoCard
+                todo={item}
+                onComplete={() => handleMarkCompleted(item)}
+                showReorder={canReorder}
+                onMoveUp={
+                  index === 0 || orderingTodoId !== null
+                    ? undefined
+                    : () => moveTodo(index, index - 1)
+                }
+                onMoveDown={
+                  index === todos.length - 1 || orderingTodoId !== null
+                    ? undefined
+                    : () => moveTodo(index, index + 1)
+                }
+              />
             </View>
           )}
           showsVerticalScrollIndicator={false}
@@ -272,17 +241,6 @@ export default function TodoIndexTab() {
           }
         />
       )}
-
-      <View marginTop="lg" maxWidth={420} alignSelf="center" width="100%">
-        <Link href={'/(user)/todo/newTodo'} asChild>
-          <Button
-            title="➕ Add New Task"
-            variant="primary"
-            size="large"
-            fullWidth
-          />
-        </Link>
-      </View>
     </View>
   );
 }

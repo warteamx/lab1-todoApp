@@ -33,7 +33,8 @@ export function AiHelp({ todoId, hasUnsavedEdits = false }: AiHelpProps) {
       <Button
         title="✨AI"
         variant="outline"
-        fullWidth
+        size="small"
+        style={{ alignSelf: 'flex-start' }}
         onPress={() => setIsOpen(open => !open)}
       />
 
@@ -72,7 +73,8 @@ export function AiHelp({ todoId, hasUnsavedEdits = false }: AiHelpProps) {
           <Button
             title="Ask AI"
             variant="primary"
-            fullWidth
+            size="small"
+            style={{ alignSelf: 'flex-start' }}
             onPress={() =>
               askAi.mutate({ preset, prompt: prompt.trim() || undefined })
             }

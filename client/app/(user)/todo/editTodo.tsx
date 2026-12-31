@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Switch } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Todo, useTodos, useUpdateTodo, useDeleteTodo } from '@/api/todo.api';
 import { useTheme } from '@/providers/themeProvider';
@@ -8,20 +8,30 @@ import { Text } from '@/components/ui/Text/Text';
 import { TextInput } from '@/components/ui/Input/Input';
 import { Button } from '@/components/ui/Button/Button';
 import { AiHelp } from '@/components/modules/AiHelp';
+import {
+  CONTENT_MAX_WIDTH,
+  IMPORTANCE_LABELS,
+  STATUS_LABELS,
+} from '@/constants/todo';
 
 export default function EditTodoTab() {
   const params = useLocalSearchParams();
   const { id: rawId } = params || {};
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
-  const { data: todos } = useTodos();
+  // 200 is the largest page the API serves.
+  const { data: todos, isLoading, error } = useTodos({ limit: 200 });
   const todo = todos?.find(t => String(t.id) === String(id));
 
   if (!todo) {
     return (
       <View flex={1} justifyContent="center" alignItems="center" padding="lg">
-        <Text variant="bodyMedium" color="textPrimary">
-          ToDo not found
-        </Text>
+        {isLoading ? (
+          <ActivityIndicator size="large" />
+        ) : (
+          <Text variant="bodyMedium" color={error ? 'error' : 'textPrimary'}>
+            {error ? error.message : 'ToDo not found'}
+          </Text>
+        )}
       </View>
     );
   }
@@ -35,11 +45,12 @@ function EditTodoForm({ todo }: { todo: Todo }) {
   const id = String(todo.id);
   const [task, setTask] = useState(todo.task);
   const [taskError, setTaskError] = useState('');
-  const [isCompleted, setIsCompleted] = useState(todo.is_complete);
-  const [importance, setImportance] = useState<'low' | 'medium' | 'high'>(
+  const [requestError, setRequestError] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [importance, setImportance] = useState<Todo['importance']>(
     todo.importance ?? 'medium'
   );
-  const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed'>(
+  const [status, setStatus] = useState<Todo['status']>(
     todo.status ?? 'pending'
   );
   const updateTodo = useUpdateTodo();
@@ -50,25 +61,27 @@ function EditTodoForm({ todo }: { todo: Todo }) {
       setTaskError('Task is required');
       return;
     }
+    setRequestError('');
     updateTodo.mutate(
       {
         id: String(id),
         task,
-        is_complete: isCompleted || status === 'completed',
+        is_complete: status === 'completed',
         importance,
         status,
       },
       {
         onSuccess: () => router.back(),
-        onError: err => Alert.alert('Error', (err as Error).message),
+        onError: err => setRequestError((err as Error).message),
       }
     );
   };
 
   const handleDelete = () => {
+    setRequestError('');
     deleteTodo.mutate(String(id), {
       onSuccess: () => router.back(),
-      onError: err => Alert.alert('Error', (err as Error).message),
+      onError: err => setRequestError((err as Error).message),
     });
   };
 
@@ -78,15 +91,12 @@ function EditTodoForm({ todo }: { todo: Todo }) {
       contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
     >
-      <View padding="lg">
-        <Text
-          variant="headlineMedium"
-          color="textPrimary"
-          style={{ marginBottom: 24 }}
-        >
-          Edit ToDo
-        </Text>
-
+      <View
+        padding="lg"
+        width="100%"
+        maxWidth={CONTENT_MAX_WIDTH}
+        alignSelf="center"
+      >
         <View style={{ gap: 20 }}>
           <TextInput
             label="Task"
@@ -103,26 +113,6 @@ function EditTodoForm({ todo }: { todo: Todo }) {
 
           <AiHelp todoId={String(id)} hasUnsavedEdits={task !== todo.task} />
 
-          <View flexDirection="row" alignItems="center" style={{ gap: 12 }}>
-            <Switch
-              value={isCompleted}
-              onValueChange={value => {
-                setIsCompleted(value);
-                setStatus(value ? 'completed' : 'pending');
-              }}
-              trackColor={{
-                false: theme.colors.neutral300,
-                true: theme.colors.interactive,
-              }}
-              thumbColor={
-                isCompleted ? theme.colors.surface : theme.colors.neutral100
-              }
-            />
-            <Text variant="bodyMedium" color="textPrimary">
-              {isCompleted ? 'Completed' : 'Pending'}
-            </Text>
-          </View>
-
           <View>
             <Text
               variant="labelMedium"
@@ -135,7 +125,7 @@ function EditTodoForm({ todo }: { todo: Todo }) {
               {(['low', 'medium', 'high'] as const).map(level => (
                 <Button
                   key={level}
-                  title={level}
+                  title={IMPORTANCE_LABELS[level]}
                   size="small"
                   variant={importance === level ? 'primary' : 'outline'}
                   onPress={() => setImportance(level)}
@@ -157,44 +147,58 @@ function EditTodoForm({ todo }: { todo: Todo }) {
                 nextStatus => (
                   <Button
                     key={nextStatus}
-                    title={nextStatus}
+                    title={STATUS_LABELS[nextStatus]}
                     size="small"
                     variant={status === nextStatus ? 'primary' : 'outline'}
-                    onPress={() => {
-                      setStatus(nextStatus);
-                      setIsCompleted(nextStatus === 'completed');
-                    }}
+                    onPress={() => setStatus(nextStatus)}
                   />
                 )
               )}
             </View>
           </View>
 
-          <Button
-            title="Save Changes"
-            variant="primary"
-            size="large"
-            fullWidth
-            onPress={handleUpdate}
-            disabled={updateTodo.isPending}
-            loading={updateTodo.isPending}
-          />
-
-          <Button
-            title="Delete ToDo"
-            variant="secondary"
-            size="large"
-            fullWidth
-            onPress={handleDelete}
-            disabled={deleteTodo.isPending}
-            loading={deleteTodo.isPending}
-          />
-
-          {(updateTodo.isPending || deleteTodo.isPending) && (
-            <View alignItems="center" marginTop="md">
-              <ActivityIndicator size="large" />
-            </View>
+          {!!requestError && (
+            <Text variant="bodyMedium" color="error">
+              {requestError}
+            </Text>
           )}
+
+          <View
+            flexDirection="row"
+            justifyContent="space-between"
+            alignItems="center"
+            style={{ gap: 8, flexWrap: 'wrap' }}
+          >
+            {confirmingDelete ? (
+              <View flexDirection="row" style={{ gap: 8 }}>
+                <Button
+                  title="Confirm delete"
+                  variant="danger"
+                  onPress={handleDelete}
+                  disabled={deleteTodo.isPending}
+                  loading={deleteTodo.isPending}
+                />
+                <Button
+                  title="Cancel"
+                  variant="ghost"
+                  onPress={() => setConfirmingDelete(false)}
+                />
+              </View>
+            ) : (
+              <Button
+                title="Delete ToDo"
+                variant="ghost"
+                textColor="error"
+                onPress={() => setConfirmingDelete(true)}
+              />
+            )}
+            <Button
+              title="Save Changes"
+              onPress={handleUpdate}
+              disabled={updateTodo.isPending}
+              loading={updateTodo.isPending}
+            />
+          </View>
         </View>
       </View>
     </ScrollView>
