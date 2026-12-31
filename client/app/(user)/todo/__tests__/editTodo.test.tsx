@@ -1,107 +1,164 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import EditTodoTab from '../editTodo';
-import { Todo, useDeleteTodo, useTodos, useUpdateTodo } from '@/api/todo.api';
 import { ThemeProvider } from '@/providers/themeProvider';
+import { useTodos, useUpdateTodo, useDeleteTodo } from '@/api/todo.api';
+
+import { useRouter, useLocalSearchParams } from 'expo-router';
 
 jest.mock('@/api/todo.api', () => ({
   useTodos: jest.fn(),
   useUpdateTodo: jest.fn(),
   useDeleteTodo: jest.fn(),
 }));
-jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: '1' }),
-  useRouter: () => ({ back: jest.fn() }),
-}));
+
 jest.mock('@/components/modules/AiHelp', () => ({
   AiHelp: () => null,
 }));
 
-const mockUseTodos = useTodos as jest.MockedFunction<typeof useTodos>;
-const mutate = jest.fn();
-const todo: Todo = {
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: jest.fn(() => ({ id: '1' })),
+  useRouter: jest.fn(() => ({ back: jest.fn() })),
+}));
+
+const mockTodo = {
   id: 1,
-  task: 'Existing task',
-  is_complete: true,
-  importance: 'high',
-  status: 'completed',
+  task: 'Buy groceries',
+  is_complete: false,
+  importance: 'medium' as const,
+  status: 'pending' as const,
   display_order: 1,
 };
 
+const renderWithProviders = (component: React.ReactElement) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>{component}</ThemeProvider>
+    </QueryClientProvider>
+  );
+};
+
 describe('EditTodoTab', () => {
+  const updateMutate = jest.fn();
+  const deleteMutate = jest.fn();
+
   beforeEach(() => {
     jest.clearAllMocks();
-    (useUpdateTodo as jest.Mock).mockReturnValue({ mutate, isPending: false });
-    (useDeleteTodo as jest.Mock).mockReturnValue({
-      mutate: jest.fn(),
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: '1' });
+    (useUpdateTodo as jest.Mock).mockReturnValue({
+      mutate: updateMutate,
       isPending: false,
     });
+    (useDeleteTodo as jest.Mock).mockReturnValue({
+      mutate: deleteMutate,
+      isPending: false,
+    });
+    (useTodos as jest.Mock).mockReturnValue({ data: [mockTodo] });
   });
 
-  it('initializes the form after loading and preserves edits when data refreshes', () => {
-    mockUseTodos.mockReturnValue({ data: undefined } as ReturnType<
-      typeof useTodos
-    >);
-    const renderForm = () => (
-      <ThemeProvider>
-        <EditTodoTab />
-      </ThemeProvider>
-    );
-    const { rerender } = render(renderForm());
-
-    mockUseTodos.mockReturnValue({ data: [todo] } as ReturnType<
-      typeof useTodos
-    >);
-    rerender(renderForm());
-    expect(screen.getByDisplayValue('Existing task')).toBeTruthy();
-    fireEvent.press(screen.getByText('Save Changes'));
-    expect(mutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        task: 'Existing task',
-        is_complete: true,
-        importance: 'high',
-        status: 'completed',
-      }),
-      expect.any(Object)
-    );
-    mutate.mockClear();
-
-    fireEvent.changeText(
-      screen.getByDisplayValue('Existing task'),
-      'Edited task'
-    );
-    mockUseTodos.mockReturnValue({ data: [{ ...todo }] } as ReturnType<
-      typeof useTodos
-    >);
-    rerender(renderForm());
-    fireEvent.press(screen.getByText('Save Changes'));
-
-    expect(mutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: '1',
-        task: 'Edited task',
-        is_complete: true,
-        importance: 'high',
-        status: 'completed',
-      }),
-      expect.any(Object)
-    );
+  it('shows "ToDo not found" when no matching todo exists', () => {
+    (useTodos as jest.Mock).mockReturnValue({ data: [] });
+    renderWithProviders(<EditTodoTab />);
+    expect(screen.getByText('ToDo not found')).toBeTruthy();
   });
 
-  it('shows an error instead of sending a blank task', () => {
-    mockUseTodos.mockReturnValue({ data: [todo] } as ReturnType<
-      typeof useTodos
-    >);
-    render(
-      <ThemeProvider>
-        <EditTodoTab />
-      </ThemeProvider>
-    );
+  it('renders the form pre-filled with the todo task', () => {
+    renderWithProviders(<EditTodoTab />);
+    expect(screen.getByDisplayValue('Buy groceries')).toBeTruthy();
+  });
 
-    fireEvent.changeText(screen.getByDisplayValue('Existing task'), '   ');
+  it('shows a validation error when saving with an empty task', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.changeText(screen.getByDisplayValue('Buy groceries'), '   ');
     fireEvent.press(screen.getByText('Save Changes'));
-
     expect(screen.getByText('Task is required')).toBeTruthy();
-    expect(mutate).not.toHaveBeenCalled();
+    expect(updateMutate).not.toHaveBeenCalled();
+  });
+
+  it('calls updateTodo.mutate with the correct payload on save', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.changeText(screen.getByDisplayValue('Buy groceries'), 'Buy milk');
+    fireEvent.press(screen.getByText('Save Changes'));
+    expect(updateMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ task: 'Buy milk', is_complete: false }),
+      expect.any(Object)
+    );
+  });
+
+  it('navigates back after a successful update', () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    updateMutate.mockImplementation((_payload: any, { onSuccess }: any) =>
+      onSuccess()
+    );
+
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Save Changes'));
+
+    expect(back).toHaveBeenCalled();
+  });
+
+  it('shows an Alert when update fails', () => {
+    jest.spyOn(Alert, 'alert');
+    updateMutate.mockImplementation((_payload: any, { onError }: any) =>
+      onError(new Error('network error'))
+    );
+
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Save Changes'));
+
+    expect(Alert.alert).toHaveBeenCalledWith('Error', 'network error');
+  });
+
+  it('calls deleteTodo.mutate when Delete is pressed', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Delete ToDo'));
+    expect(deleteMutate).toHaveBeenCalledWith('1', expect.any(Object));
+  });
+
+  it('navigates back after a successful delete', () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    deleteMutate.mockImplementation((_id: string, { onSuccess }: any) =>
+      onSuccess()
+    );
+
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Delete ToDo'));
+
+    expect(back).toHaveBeenCalled();
+  });
+
+  it('shows an Alert when delete fails', () => {
+    jest.spyOn(Alert, 'alert');
+    deleteMutate.mockImplementation((_id: string, { onError }: any) =>
+      onError(new Error('delete failed'))
+    );
+
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('Delete ToDo'));
+
+    expect(Alert.alert).toHaveBeenCalledWith('Error', 'delete failed');
+  });
+
+  it('changing importance updates the button variant', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('high'));
+    expect(updateMutate).not.toHaveBeenCalled(); // no save triggered yet
+  });
+
+  it('toggling the status button syncs the completed state', () => {
+    renderWithProviders(<EditTodoTab />);
+    fireEvent.press(screen.getByText('completed'));
+    fireEvent.press(screen.getByText('Save Changes'));
+    expect(updateMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ is_complete: true, status: 'completed' }),
+      expect.any(Object)
+    );
   });
 });

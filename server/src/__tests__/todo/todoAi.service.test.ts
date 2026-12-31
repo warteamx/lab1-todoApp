@@ -27,6 +27,26 @@ describe('todoAiService', () => {
     vi.mocked(generateText).mockResolvedValue('1. Pack');
   });
 
+  it('returns the saved note and clamps exhausted quota to zero', async() => {
+    const note = {
+      preset: 'tips' as const,
+      prompt: 'avoid delays',
+      answer: 'Start early',
+      updated_at: '2026-01-15T10:00:00Z',
+    };
+    vi.mocked(repository.findNote).mockResolvedValue(note);
+    vi.mocked(repository.countUsageToday).mockResolvedValue(12);
+
+    await expect(todoAiService.getState('5', 'user-1')).resolves.toEqual({
+      note,
+      remaining: 0,
+      limit: 10,
+    });
+    expect(repository.findTaskText).toHaveBeenCalledWith('5', 'user-1');
+    expect(repository.findNote).toHaveBeenCalledWith('5', 'user-1');
+    expect(repository.countUsageToday).toHaveBeenCalledWith('user-1');
+  });
+
   it('saves the answer and returns the remaining quota', async() => {
     vi.mocked(repository.saveNote).mockResolvedValue({
       preset: 'steps',

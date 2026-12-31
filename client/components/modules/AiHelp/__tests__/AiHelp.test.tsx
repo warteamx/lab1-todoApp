@@ -61,6 +61,43 @@ describe('AiHelp', () => {
     expect(mutate).toHaveBeenCalledWith({ preset: 'steps', prompt: 'quickly' });
   });
 
+  it('shows the unsaved-edits warning when hasUnsavedEdits is true', () => {
+    (useTodoAi as jest.Mock).mockReturnValue({
+      data: { note: null, remaining: 9, limit: 10 },
+      error: null,
+    });
+    render(
+      <ThemeProvider>
+        <AiHelp todoId="5" hasUnsavedEdits />
+      </ThemeProvider>
+    );
+    fireEvent.press(screen.getByText('✨AI'));
+    expect(
+      screen.getByText(
+        'AI uses the saved task. Save your changes first to include them.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('displays an error message when the AI request fails', () => {
+    (useTodoAi as jest.Mock).mockReturnValue({
+      data: { note: null, remaining: 9, limit: 10 },
+      error: null,
+    });
+    (useAskTodoAi as jest.Mock).mockReturnValue({
+      mutate,
+      isPending: false,
+      error: new Error('Something went wrong'),
+    });
+    render(
+      <ThemeProvider>
+        <AiHelp todoId="5" />
+      </ThemeProvider>
+    );
+    fireEvent.press(screen.getByText('✨AI'));
+    expect(screen.getByText('Something went wrong')).toBeTruthy();
+  });
+
   it('blocks requests once the daily limit is reached', () => {
     renderAiHelp(0);
     fireEvent.press(screen.getByText('✨AI'));
