@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import express, { Response, NextFunction } from 'express';
 import { getTodoAi, askTodoAi } from '../../api/todo/todoAi.controller';
+import type { TodoAiState } from '../../domain/todo/entities/todoAi.entity';
 
 vi.mock('../../domain/todo/services/todoAi.service', () => ({
   todoAiService: {
@@ -24,7 +25,7 @@ const createTestApp = () => {
   return app;
 };
 
-const mockState = {
+const mockState: TodoAiState = {
   note: {
     preset: 'steps',
     prompt: null,
