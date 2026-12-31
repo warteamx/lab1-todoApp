@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS public.todo_ai_notes (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Composite unique index so the upsert in saveNote enforces ownership at the DB level.
+CREATE UNIQUE INDEX IF NOT EXISTS todo_ai_notes_todo_user_idx
+  ON public.todo_ai_notes (todo_id, user_id);
+
 CREATE TABLE IF NOT EXISTS public.ai_usage (
   user_id    uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   usage_date date NOT NULL,

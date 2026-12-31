@@ -95,9 +95,9 @@ export const todoAiService = {
     }
 
     const userMessage = [
-      `Task: ${task.slice(0, TASK_MAX_LENGTH)}`,
-      preset && `Request: ${PRESET_INSTRUCTIONS[preset]}`,
-      prompt && `User's note: ${prompt}`,
+      `<task>${task.slice(0, TASK_MAX_LENGTH)}</task>`,
+      preset && `<request>${PRESET_INSTRUCTIONS[preset]}</request>`,
+      prompt && `<user_note>${prompt}</user_note>`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -110,16 +110,26 @@ export const todoAiService = {
         todo_id: todoId,
         reason: (error as Error).message,
       });
-      await repository.releaseUsage(userId, usage.usage_date);
+      await repository.releaseUsage(userId, usage.usage_date, usage.count);
       throw new AiServiceException();
     }
 
-    const note = await repository.saveNote(todoId, userId, {
-      preset,
-      prompt,
-      answer,
-      model: config.bedrockModelId,
-    });
+    let note;
+    try {
+      note = await repository.saveNote(todoId, userId, {
+        preset,
+        prompt,
+        answer,
+        model: config.bedrockModelId,
+      });
+    } catch (error) {
+      logger.error('saveNote failed after successful Bedrock call', {
+        todo_id: todoId,
+        reason: (error as Error).message,
+      });
+      await repository.releaseUsage(userId, usage.usage_date, usage.count);
+      throw error;
+    }
 
     return {
       note,

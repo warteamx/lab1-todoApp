@@ -7,6 +7,8 @@ Parameters:
     Type: String
     Description: EU cross-region inference profile used for AI help
     Default: eu.amazon.nova-lite-v1:0
+    AllowedPattern: "^eu\\..*"
+    ConstraintDescription: "Must be an EU cross-region inference profile ID starting with 'eu.'"
   SupabaseUrl:
     Type: String
     Description: Supabase project URL

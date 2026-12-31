@@ -13,7 +13,13 @@ const run = async <T>(action: string, query: () => Promise<T>): Promise<T> => {
 export const findTaskText = (todoId: string, userId: string) =>
   run('read todo', async() => {
     const rows = await sql<Array<{ task: string | null }>>`
-      SELECT task FROM todos WHERE id = ${todoId} AND user_id = ${userId}
+      SELECT
+        task
+      FROM
+        todos
+      WHERE
+        id = ${todoId}
+        AND user_id = ${userId}
     `;
     return rows.length ? (rows[0].task ?? '') : null;
   });
@@ -21,9 +27,16 @@ export const findTaskText = (todoId: string, userId: string) =>
 export const findNote = (todoId: string, userId: string) =>
   run('read AI note', async() => {
     const rows = await sql<TodoAiNote[]>`
-      SELECT preset, prompt, answer, updated_at
-      FROM todo_ai_notes
-      WHERE todo_id = ${todoId} AND user_id = ${userId}
+      SELECT
+        preset,
+        prompt,
+        answer,
+        updated_at
+      FROM
+        todo_ai_notes
+      WHERE
+        todo_id = ${todoId}
+        AND user_id = ${userId}
     `;
     return rows[0] ?? null;
   });
@@ -41,16 +54,12 @@ export const saveNote = (
   run('save AI note', async() => {
     const rows = await sql<TodoAiNote[]>`
       INSERT INTO todo_ai_notes (todo_id, user_id, preset, prompt, answer, model)
-      VALUES (${todoId}, ${userId}, ${note.preset}, ${note.prompt},
-        ${note.answer}, ${note.model})
-      ON CONFLICT (todo_id)
-      DO UPDATE SET
-        preset = EXCLUDED.preset,
-        prompt = EXCLUDED.prompt,
-        answer = EXCLUDED.answer,
-        model = EXCLUDED.model,
-        updated_at = NOW()
-      RETURNING preset, prompt, answer, updated_at
+        VALUES (${todoId}, ${userId}, ${note.preset}, ${note.prompt}, ${note.answer}, ${note.model})
+      ON CONFLICT (todo_id, user_id)
+        DO UPDATE SET
+          preset = EXCLUDED.preset, prompt = EXCLUDED.prompt, answer = EXCLUDED.answer, model = EXCLUDED.model, updated_at = NOW()
+        RETURNING
+          preset, prompt, answer, updated_at
     `;
     return rows[0];
   });
@@ -58,8 +67,12 @@ export const saveNote = (
 export const countUsageToday = (userId: string) =>
   run('read AI usage', async() => {
     const rows = await sql<Array<{ count: number }>>`
-      SELECT count FROM ai_usage
-      WHERE user_id = ${userId}
+      SELECT
+        count
+      FROM
+        ai_usage
+      WHERE
+        user_id = ${userId}
         AND usage_date = (NOW() AT TIME ZONE 'utc')::date
     `;
     return rows[0]?.count ?? 0;
@@ -78,10 +91,14 @@ export const reserveUsage = (userId: string, limit: number) =>
     return rows[0] ?? null;
   });
 
-export const releaseUsage = (userId: string, usageDate: string) =>
+export const releaseUsage = (
+  userId: string,
+  usageDate: string,
+  reservedCount: number
+) =>
   run('release AI usage', async() => {
     await sql`
       UPDATE ai_usage SET count = count - 1
-      WHERE user_id = ${userId} AND usage_date = ${usageDate}::date AND count > 0
+      WHERE user_id = ${userId} AND usage_date = ${usageDate}::date AND count = ${reservedCount}
     `;
   });

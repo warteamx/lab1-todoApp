@@ -97,8 +97,22 @@ describe('todoAiService', () => {
     ).rejects.toMatchObject({ statusCode: 502 });
     expect(repository.releaseUsage).toHaveBeenCalledWith(
       'user-1',
-      '2026-01-15'
+      '2026-01-15',
+      3
     );
     expect(repository.saveNote).not.toHaveBeenCalled();
+  });
+
+  it('releases the quota when saveNote fails after a successful Bedrock call', async() => {
+    vi.mocked(repository.saveNote).mockRejectedValue(new Error('db error'));
+
+    await expect(
+      todoAiService.ask('5', 'user-1', { preset: 'steps' })
+    ).rejects.toThrow('db error');
+    expect(repository.releaseUsage).toHaveBeenCalledWith(
+      'user-1',
+      '2026-01-15',
+      3
+    );
   });
 });
