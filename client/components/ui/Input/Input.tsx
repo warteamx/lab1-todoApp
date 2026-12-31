@@ -66,7 +66,7 @@ export const TextInput: React.FC<ThemedInputProps> = ({
   return (
     <View style={[styles.container, containerStyle]}>
       {/* Label */}
-      {label && (
+      {!!label && (
         <Text
           variant="labelMedium"
           color={hasError ? 'error' : 'textSecondary'}
@@ -96,7 +96,7 @@ export const TextInput: React.FC<ThemedInputProps> = ({
       </View>
 
       {/* Helper/Error Text */}
-      {(helperText || errorText) && (
+      {!!(helperText || errorText) && (
         <View style={styles.helperContainer}>
           <Text variant="caption" color={hasError ? 'error' : 'textTertiary'}>
             {errorText || helperText}
